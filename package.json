@@ -1,0 +1,1 @@
+{"description":"ai.xahuai.icu 反向代理：把请求转发到 InstaBox nanhuai 上的 Local Dream 生图服务（7860 端口），token 只存在 Vercel 环境变量里。","engines":{"node":">=18"},"name":"ai-xahuai-proxy","private":true,"version":"1.0.0"}
