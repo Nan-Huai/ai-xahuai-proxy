@@ -91,12 +91,14 @@ module.exports = async (req, res) => {
   }
   if (!path.startsWith("/")) path = "/" + path;
 
-  // 拼上游 URL：原始查询参数原样保留；用户自己带的 _token 一律去掉，
-  // 只用服务器端环境变量里的 token，避免过期/错误的 token 被透传上去。
+  // 拼上游 URL：原始查询参数原样保留；用户自己带的 _token 一律去掉。
+  // token 不走 ?_token= 查询参数：网关收到带 token 的查询参数会回 303
+  // 让浏览器跳到不带 token 的地址，代理每次又会重新拼上 token，
+  // 于是浏览器在 303 之间无限循环。改走 Authorization: Bearer，
+  // 网关收到 Bearer 直接返回 200，不会再跳转。
   const upstream = new URL(UPSTREAM + path);
   query.delete("_token");
   query.forEach((value, key) => upstream.searchParams.append(key, value));
-  upstream.searchParams.set("_token", token);
 
   let body = null;
   if (req.method !== "GET" && req.method !== "HEAD") {
@@ -117,6 +119,8 @@ module.exports = async (req, res) => {
   }
   headers["x-forwarded-proto"] = "https";
   headers["x-forwarded-host"] = req.headers.host || "ai.xahuai.icu";
+  // token 只走 Bearer，不走查询参数（见上文 303 循环的说明）。
+  headers["authorization"] = "Bearer " + token;
 
   let upstreamRes;
   try {
